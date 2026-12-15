@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTC Signal Bot</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+h1 { text-align: center; }
+.subtitle {
+  text-align: center;
+  color: #9ca3af;
+}
+.panel {
+  background: #1e293b;
+  padding: 18px;
+  border-radius: 14px;
+  margin-top: 18px;
+}
+.status { color: #facc15; }
+.signal {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+}
+.small { color: #9ca3af; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>OTC SIGNAL BOT</h1>
+<p class="subtitle">Pocket Option OTC Signals</p>
+
+<div class="panel">
+  <h3>Bot Status</h3>
+  <p class="status">● NOT CONNECTED YET</p>
+  <p class="small">Live data connection will be added later.</p>
+</div>
+
+<div class="panel">
+  <h3>Latest Signal</h3>
+  <div class="signal">WAITING</div>
+  <p>Pair: --</p>
+  <p>Strength: --</p>
+  <p>Score: --</p>
+</div>
+
+<div class="panel">
+  <h3>Dashboard</h3>
+  <p>BUY: --</p>
+  <p>SELL: --</p>
+  <p>HOLD: --</p>
+</div>
+
+<button onclick="alert('Dashboard is ready for connection.')">
+  Refresh Dashboard
+</button>
+
+<p class="small" style="text-align:center;margin-top:25px;">
+OTC Signal Bot • Signal-only app • No automatic trades
+</p>
+</body>
+</html>
