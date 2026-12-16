@@ -81,9 +81,9 @@ async function loadPairs() {
     if (!data.ok || !Array.isArray(data.symbols)) {
       throw new Error(data.error || "Unexpected symbols response");
     }
-    watchlist = data.symbols.map(item =>
-      typeof item === "string" ? item : item.symbol
-    ).filter(Boolean);
+watchlist = data.symbols.map(item =>
+  typeof item === "string" ? item : item.symbol
+).filter(Boolean).slice(0, 15);
 
     document.getElementById("total").textContent =
       "Pairs received: " + watchlist.length;
