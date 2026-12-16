@@ -3,77 +3,216 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OTC Signal Bot</title>
 <style>
-body {
-  margin: 0;
-  padding: 20px;
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-h1 { text-align: center; }
-.subtitle {
-  text-align: center;
-  color: #9ca3af;
-}
-.panel {
-  background: #1e293b;
-  padding: 18px;
-  border-radius: 14px;
-  margin-top: 18px;
-}
-.status { color: #facc15; }
-.signal {
-  font-size: 28px;
-  font-weight: bold;
-  margin-top: 10px;
-}
-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: #2563eb;
-  color: white;
-  font-size: 16px;
-}
-.small { color: #9ca3af; font-size: 13px; }
+*{box-sizing:border-box}
+body{margin:0;background:#0b1120;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#111c30;border-bottom:1px solid #26354e}
+h1{margin:0;font-size:23px}
+.sub{color:#9aabc2;font-size:12px;margin-top:7px}
+main{padding:15px;max-width:850px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:#17243a;padding:15px;border-radius:12px;text-align:center}
+.number{font-size:26px;font-weight:bold;margin-top:8px}
+.green{color:#20d68a}.red{color:#ff5268}.yellow{color:#ffc857}
+button{border:0;border-radius:9px;padding:13px 15px;font-weight:bold;cursor:pointer}
+.controls{display:flex;gap:9px;margin:15px 0}
+.controls button{flex:1;background:#263c5d;color:white}
+.controls .start{background:#087d57}
+.controls .stop{background:#a62d40}
+h2{font-size:17px;margin-top:24px}
+.status{padding:12px;background:#17243a;border-radius:9px;color:#a9bad1;font-size:13px}
+.pair{display:flex;justify-content:space-between;align-items:center;background:#17243a;padding:13px;margin:8px 0;border-radius:9px;gap:8px}
+.pair small{display:block;color:#91a5c1;margin-top:5px}
+.signal{font-weight:bold}
+.history{font-size:12px;color:#c3d0e2;padding:10px;border-bottom:1px solid #26354e}
+footer{color:#71839d;font-size:11px;text-align:center;padding:25px}
 </style>
 </head>
 <body>
-<h1>OTC SIGNAL BOT</h1>
-<p class="subtitle">Pocket Option OTC Signals</p>
-
-<div class="panel">
-  <h3>Bot Status</h3>
-  <p class="status">● NOT CONNECTED YET</p>
-  <p class="small">Live data connection will be added later.</p>
+<header>
+<h1>📊 OTC SIGNAL BOT</h1>
+<div class="sub">Pocket Option OTC • EMA 9 / EMA 21 • RSI 14</div>
+</header>
+<main>
+<div class="grid">
+<div class="card">BUY<div class="number green" id="buy">0</div></div>
+<div class="card">SELL<div class="number red" id="sell">0</div></div>
+<div class="card">HOLD<div class="number yellow" id="hold">0</div></div>
 </div>
-
-<div class="panel">
-  <h3>Latest Signal</h3>
-  <div class="signal">WAITING</div>
-  <p>Pair: --</p>
-  <p>Strength: --</p>
-  <p>Score: --</p>
+<div class="controls">
+<button class="start" onclick="startScanner()">▶ START</button>
+<button class="stop" onclick="stopScanner()">■ STOP</button>
+<button onclick="refreshScanner()">↻ REFRESH</button>
 </div>
+<div class="status" id="status">Connecting to Cloudflare...</div>
+<h2>OTC WATCHLIST</h2>
+<div class="status" id="total">Loading pairs...</div>
+<div id="pairs"></div>
+<h2>SIGNAL HISTORY</h2>
+<div id="history"></div>
+<button onclick="clearHistory()" style="background:#263c5d;color:white;width:100%;margin-top:12px">Clear History</button>
+<footer>Technical indicator signals only. No automatic trades.</footer>
+</main>
+<script>
+const API = "https://otc-signal-backend.megameofficial1.workers.dev";
 
-<div class="panel">
-  <h3>Dashboard</h3>
-  <p>BUY: --</p>
-  <p>SELL: --</p>
-  <p>HOLD: --</p>
-</div>
+let watchlist = [];
+let running = false;
+let timer = null;
+let history = JSON.parse(localStorage.getItem("otcHistory") || "[]");
+let latest = {};
 
-<button onclick="alert('Dashboard is ready for connection.')">
-  Refresh Dashboard
-</button>
+function showStatus(message) {
+  document.getElementById("status").textContent = message;
+}
 
-<p class="small" style="text-align:center;margin-top:25px;">
-OTC Signal Bot • Signal-only app • No automatic trades
-</p>
+async function getJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return await response.json();
+}
+
+async function loadPairs() {
+  showStatus("Connecting to OTCFeed...");
+  try {
+    const data = await getJSON(API + "/api/symbols");
+    if (!data.ok || !Array.isArray(data.symbols)) {
+      throw new Error(data.error || "Unexpected symbols response");
+    }
+    watchlist = data.symbols.map(item =>
+      typeof item === "string" ? item : item.symbol
+    ).filter(Boolean);
+
+    document.getElementById("total").textContent =
+      "Pairs received: " + watchlist.length;
+
+    if (!watchlist.length) {
+      showStatus("No matching Pocket Option symbols received.");
+      renderPairs();
+      return;
+    }
+    showStatus("Connected. " + watchlist.length + " pairs loaded.");
+    renderPairs();
+  } catch (error) {
+    showStatus("Connection error: " + error.message);
+  }
+}
+
+function renderPairs() {
+  const container = document.getElementById("pairs");
+  container.innerHTML = "";
+  watchlist.forEach(symbol => {
+    const signal = latest[symbol] || "NO DATA";
+    const color = signal === "BUY" ? "green" :
+      signal === "SELL" ? "red" :
+      signal === "HOLD" ? "yellow" : "";
+    const div = document.createElement("div");
+    div.className = "pair";
+    const name = document.createElement("div");
+    name.innerHTML = "<strong></strong><small>OTC market</small>";
+    name.querySelector("strong").textContent = symbol;
+    const result = document.createElement("span");
+    result.className = "signal " + color;
+    result.textContent = signal;
+    div.append(name, result);
+    container.appendChild(div);
+  });
+}
+
+async function scanPair(symbol) {
+  try {
+    const data = await getJSON(
+      API + "/api/signal?symbol=" +
+      encodeURIComponent(symbol) + "&tf=1m"
+    );
+    if (!data.ok) throw new Error(data.error || "Signal unavailable");
+    const signal = data.signal || "NO DATA";
+    latest[symbol] = signal;
+    if (["BUY", "SELL", "HOLD"].includes(signal)) {
+      history.unshift({
+        symbol,
+        signal,
+        time: new Date().toLocaleString()
+      });
+      history = history.slice(0, 100);
+      localStorage.setItem("otcHistory", JSON.stringify(history));
+    }
+  } catch (error) {
+    latest[symbol] = "NO DATA";
+  }
+}
+
+async function refreshScanner() {
+  if (!watchlist.length) await loadPairs();
+  if (!watchlist.length) return;
+  showStatus("Scanning " + watchlist.length + " OTC pairs...");
+  let index = 0;
+  const workers = Array.from({length: 5}, async () => {
+    while (index < watchlist.length) {
+      const symbol = watchlist[index++];
+      await scanPair(symbol);
+      renderPairs();
+      updateCounts();
+    }
+  });
+  await Promise.all(workers);
+  updateCounts();
+  renderHistory();
+  showStatus("Scan complete • " + new Date().toLocaleTimeString());
+}
+
+function updateCounts() {
+  document.getElementById("buy").textContent =
+    Object.values(latest).filter(x => x === "BUY").length;
+  document.getElementById("sell").textContent =
+    Object.values(latest).filter(x => x === "SELL").length;
+  document.getElementById("hold").textContent =
+    Object.values(latest).filter(x => x === "HOLD").length;
+}
+
+function renderHistory() {
+  const container = document.getElementById("history");
+  container.innerHTML = "";
+  history.slice(0, 30).forEach(item => {
+    const div = document.createElement("div");
+    div.className = "history";
+    const color = item.signal === "BUY" ? "green" :
+      item.signal === "SELL" ? "red" : "yellow";
+    const strong = document.createElement("strong");
+    strong.className = color;
+    strong.textContent = item.signal + " • " + item.symbol;
+    const time = document.createElement("div");
+    time.textContent = item.time;
+    div.append(strong, time);
+    container.appendChild(div);
+  });
+}
+
+function startScanner() {
+  if (running) return;
+  running = true;
+  showStatus("Scanner started. Refreshing every 5 minutes.");
+  refreshScanner();
+  timer = setInterval(refreshScanner, 300000);
+}
+
+function stopScanner() {
+  running = false;
+  clearInterval(timer);
+  timer = null;
+  showStatus("Scanner stopped. Manual refresh is still available.");
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.removeItem("otcHistory");
+  renderHistory();
+}
+
+loadPairs();
+renderHistory();
+</script>
 </body>
 </html>
