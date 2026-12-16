@@ -83,7 +83,7 @@ async function loadPairs() {
     }
 watchlist = data.symbols.map(item =>
   typeof item === "string" ? item : item.symbol
-).filter(Boolean).slice(0, 15);
+).filter(Boolean).slice(0, 35);
 
     document.getElementById("total").textContent =
       "Pairs received: " + watchlist.length;
