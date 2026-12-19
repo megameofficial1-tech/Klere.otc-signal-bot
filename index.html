@@ -81,9 +81,25 @@ async function loadPairs() {
     if (!data.ok || !Array.isArray(data.symbols)) {
       throw new Error(data.error || "Unexpected symbols response");
     }
-watchlist = data.symbols.map(item =>
-  typeof item === "string" ? item : item.symbol
-).filter(Boolean).slice(0, 35);
+const OTC_WATCHLIST = [
+"AEDCNY_otc","AUDCAD_otc","AUDCHF_otc",
+"AUDNZD_otc","CHFNOK_otc","EURGBP_otc",
+"EURRUB_otc","EURTRY_otc","EURUSD_otc",
+"GBPAUD_otc","GBPUSD_otc","LBPUSD_otc",
+"QARCNY_otc","USDEGP_otc","USDJPY_otc",
+"USDMXN_otc","USDPKR_otc","USDCOP_otc",
+"USDMYR_otc","USDTHB_otc","GBPJPY_otc",
+"JODCNY_otc","USDCAD_otc","USDRUB_otc",
+"AUDJPY_otc","AUDUSD_otc","UAHUSD_otc",
+"EURJPY_otc","YERUSD_otc","OMRCNY_otc"
+];
+     watchlist = data.symbols
+      .map(item => typeof item === "string" ? item : item.symbol)
+      .filter(Boolean)
+      .filter(symbol => {
+        const code = symbol.replace(/^po\./i, "").toLowerCase();
+        return OTC_WATCHLIST.includes(code);
+      });
 
     document.getElementById("total").textContent =
       "Pairs received: " + watchlist.length;
