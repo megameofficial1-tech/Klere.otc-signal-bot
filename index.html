@@ -193,9 +193,9 @@ function renderHistory() {
 function startScanner() {
   if (running) return;
   running = true;
-  showStatus("Scanner started. Refreshing every 5 minutes.");
+  showStatus("Scanner started. Refreshing every 1 minute.");
   refreshScanner();
-  timer = setInterval(refreshScanner, 300000);
+  timer = setInterval(refreshScanner, 60000);
 }
 
 function stopScanner() {
