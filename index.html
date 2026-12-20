@@ -151,26 +151,42 @@ function renderPairs() {
   });
 }
 
+
 async function scanPair(symbol) {
   try {
     const data = await getJSON(
       API + "/api/signal?symbol=" +
       encodeURIComponent(symbol) + "&tf=1m"
     );
+
     if (!data.ok) throw new Error(data.error || "Signal unavailable");
+
     const signal = data.signal || "NO DATA";
-    latest[symbol] = signal;
+    const confidence = Number.isFinite(data.confidence)
+      ? data.confidence
+      : null;
+
+    latest[symbol] = {
+      signal,
+      confidence
+    };
+
     if (["BUY", "SELL", "HOLD"].includes(signal)) {
       history.unshift({
         symbol,
         signal,
+        confidence,
         time: new Date().toLocaleString()
       });
+
       history = history.slice(0, 100);
       localStorage.setItem("otcHistory", JSON.stringify(history));
     }
   } catch (error) {
-    latest[symbol] = "NO DATA";
+    latest[symbol] = {
+      signal: "NO DATA",
+      confidence: null
+    };
   }
 }
 
@@ -194,12 +210,18 @@ async function refreshScanner() {
 }
 
 function updateCounts() {
+  const values = Object.values(latest).map(item =>
+    typeof item === "string" ? item : item?.signal
+  );
+
   document.getElementById("buy").textContent =
-    Object.values(latest).filter(x => x === "BUY").length;
+    values.filter(x => x === "BUY").length;
+
   document.getElementById("sell").textContent =
-    Object.values(latest).filter(x => x === "SELL").length;
+    values.filter(x => x === "SELL").length;
+
   document.getElementById("hold").textContent =
-    Object.values(latest).filter(x => x === "HOLD").length;
+    values.filter(x => x === "HOLD").length;
 }
 
 function renderHistory() {
